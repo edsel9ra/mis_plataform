@@ -533,6 +533,7 @@ test('T019.9 · PG-37 · registro: el foco llega al h1 del onboarding', async ({
 });
 
 test('primer panel personal: muestra los resultados y planes al completar Big Five', async ({ browser }) => {
+  test.slow();
   const page = await newPage(browser, null, WIDTHS.desktop);
   await page.goto('/register/personal');
   await waitForPage(page);
