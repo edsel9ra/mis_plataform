@@ -122,6 +122,8 @@ export const queryKeys = {
     { subjectType, subjectId, status },
   ] as const,
   objective: (objectiveId: string) => ['objectives', objectiveId] as const,
+  mentorProgressRoot: ['mentor', 'progress'] as const,
+  adminProgressRoot: ['admin', 'progress'] as const,
   mentorProgressOverview: ['mentor', 'progress', 'overview'] as const,
   mentorProgressPanel: (userId: string) => ['mentor', 'progress', 'users', userId] as const,
   adminProgressPanel: (userId: string) => ['admin', 'progress', 'panel', userId] as const,

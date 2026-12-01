@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { createNavigation } from 'next-intl/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { AppShell } from '@/components/layout/AppShell';
@@ -15,16 +15,17 @@ import { AvatarField } from '@/components/profile/AvatarField';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/errors';
 import { requestFocusAfterNavigation } from '@/lib/navigation-focus';
-import { localePath } from '@/i18n/paths';
+import { routing } from '@/i18n/routing';
 import { toSkillInputs, type MentorSkillInput } from '@/lib/mentor-skills';
 import { localeOptions } from '@/lib/schemas/auth';
 import { MentorSkillsEditor } from '@/components/mentors/MentorSkillsEditor';
 import { useSkillTags, useUpdateOwnMentorSkills } from '@/hooks/use-mentor-skills';
 
+const { getPathname } = createNavigation(routing);
+
 export default function ProfilePage() {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
   const { user, refreshUser } = useAuth();
   const [isSavingLocale, setIsSavingLocale] = useState(false);
   const [localeError, setLocaleError] = useState<unknown>(null);
@@ -38,17 +39,17 @@ export default function ProfilePage() {
     if (isMentor) setMentorSkills(toSkillInputs(user?.skills));
   }, [isMentor, user?.id, user?.skills]);
 
-  async function changeLocale(nextLocale: string) {
-    if (!localeOptions.includes(nextLocale as (typeof localeOptions)[number]) || nextLocale === locale) return;
+  async function changeLocale(value: string) {
+    const nextLocale = localeOptions.find((option) => option === value);
+    if (!nextLocale || nextLocale === locale) return;
 
     setIsSavingLocale(true);
     setLocaleError(null);
 
     try {
       await api.put('/profile/locale', { locale: nextLocale });
-      await refreshUser();
       requestFocusAfterNavigation();
-      router.replace(localePath('/profile', nextLocale));
+      window.location.replace(getPathname({ href: '/profile', locale: nextLocale, forcePrefix: true }));
     } catch (error) {
       setLocaleError(error);
     } finally {

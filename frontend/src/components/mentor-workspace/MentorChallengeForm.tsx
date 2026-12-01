@@ -11,17 +11,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FileUploadField } from '@/components/ui/file-upload-field';
 import { useCreateMentorChallenge } from '@/hooks/use-mentor-workspace';
-import { mentorChallengeSchema, type MentorChallengeFormValues } from '@/lib/schemas/mentor-workspace';
+import { mentorChallengeSchema, type MentorChallengeFormInput, type MentorChallengeFormValues } from '@/lib/schemas/mentor-workspace';
 
 export function MentorChallengeForm({ onCreated }: { onCreated?: () => void }) {
   const t = useTranslations();
   const mutation = useCreateMentorChallenge();
   const [selectedFileName, setSelectedFileName] = useState('');
-  const form = useForm<MentorChallengeFormValues>({
+  const form = useForm<MentorChallengeFormInput, unknown, MentorChallengeFormValues>({
     resolver: zodResolver(mentorChallengeSchema),
     defaultValues: { title: '', description: '', content_file: undefined, due_at: '' },
   });
-  const fileRegistration = form.register('content_file');
 
   async function submit(values: MentorChallengeFormValues) {
     try {
@@ -47,13 +46,9 @@ export function MentorChallengeForm({ onCreated }: { onCreated?: () => void }) {
           hint={selectedFileName || t('mentor_workspace.choose_file')}
           accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.mp3,.wav,.m4a,.mp4,.mov,.webm"
           error={validationMessage(form.formState.errors.content_file?.message, t)}
-          {...fileRegistration}
-          onChange={(event) => {
-            fileRegistration.onChange(event);
-            const file = event.target.files?.[0];
-            setSelectedFileName(file?.name ?? '');
-            form.setValue('content_file', file as MentorChallengeFormValues['content_file'], { shouldDirty: true, shouldValidate: true });
-          }}
+          {...form.register('content_file', {
+            onChange: (event) => setSelectedFileName(event.target.files?.[0]?.name ?? ''),
+          })}
         />
         <p className="mt-2 text-xs text-slate-500">{t('mentor_workspace.file_upload_only_hint')}</p>
       </div>

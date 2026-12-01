@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { MAX_MEDIA_FILE_SIZE_BYTES, SUPPORTED_MEDIA_TYPES } from '@/lib/media-types';
-import { optionalFileInput } from '@/lib/schemas/file-input';
+import { normalizeFileInput, optionalFileInput } from '@/lib/schemas/file-input';
 
 const V = (key: string) => `mentor_workspace.validation.${key}`;
 
@@ -20,7 +20,10 @@ const supportedMentorMediaTypes = SUPPORTED_MEDIA_TYPES;
 export const mentorChallengeSchema = z.object({
   title: z.string().trim().min(3, { error: V('title_min') }).max(160, { error: V('title_max') }),
   description: z.string().trim().max(2000, { error: V('text_max') }).optional(),
-  content_file: uploadedFile.refine((file) => supportedMentorMediaTypes.has(file.type), { message: V('file_unsupported') }),
+  content_file: z.preprocess(
+    normalizeFileInput,
+    uploadedFile.refine((file) => supportedMentorMediaTypes.has(file.type), { message: V('file_unsupported') }),
+  ),
   due_at: z.string().optional(),
 });
 
@@ -51,7 +54,8 @@ export const mentorObservationSchema = z.object({
   note: z.string().trim().max(2000, { error: V('text_max') }).optional(),
 });
 
-export type MentorChallengeFormValues = z.infer<typeof mentorChallengeSchema>;
+export type MentorChallengeFormInput = z.input<typeof mentorChallengeSchema>;
+export type MentorChallengeFormValues = z.output<typeof mentorChallengeSchema>;
 export type MentorFeedbackFormInput = z.input<typeof mentorFeedbackSchema>;
 export type MentorFeedbackFormValues = z.infer<typeof mentorFeedbackSchema>;
 export type MentorObservationFormInput = z.input<typeof mentorObservationSchema>;

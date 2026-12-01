@@ -176,10 +176,17 @@ class DemoMentorshipSeeder extends Seeder
 
     private function companySource(User $user): array
     {
+        if ($user->company_id) {
+            return ['company', $user->company_id];
+        }
+
         $company = Company::firstOrCreate(
-            ['legal_name' => 'Empresa demo ' . $user->name, 'admin_id' => $user->id],
-            ['industry' => 'Servicios profesionales', 'size' => 'sme', 'subscription_status' => 'trial'],
+            ['admin_id' => $user->id],
+            ['legal_name' => 'Empresa demo ' . $user->name, 'industry' => 'Servicios profesionales', 'size' => 'sme', 'subscription_status' => 'trial'],
         );
+
+        $user->update(['company_id' => $company->id, 'role' => 'company_admin']);
+        $user->syncApplicationRole('company_admin');
 
         return ['company', $company->id];
     }
@@ -288,7 +295,7 @@ class DemoMentorshipSeeder extends Seeder
             ['name' => 'Ana', 'last_name' => 'Lopez', 'email' => 'ana.demo@mis.com', 'client_type' => 'personal', 'sex' => 'F', 'birth_date' => '1992-04-11', 'ocean' => ['O' => 69, 'C' => 61, 'E' => 48, 'A' => 73, 'N' => 54], 'assessment_days_ago' => 10],
             ['name' => 'Carlos', 'last_name' => 'Pineda', 'email' => 'carlos.demo@mis.com', 'client_type' => 'familiar', 'sex' => 'M', 'birth_date' => '1988-01-20', 'ocean' => ['O' => 58, 'C' => 66, 'E' => 52, 'A' => 81, 'N' => 45], 'assessment_days_ago' => 9],
             ['name' => 'Diana', 'last_name' => 'Suarez', 'email' => 'diana.demo@mis.com', 'client_type' => 'grupal', 'sex' => 'F', 'birth_date' => '1990-07-17', 'ocean' => ['O' => 82, 'C' => 74, 'E' => 68, 'A' => 67, 'N' => 36], 'assessment_days_ago' => 8],
-            ['name' => 'Felipe', 'last_name' => 'Acosta', 'email' => 'felipe.demo@mis.com', 'client_type' => 'empresa', 'sex' => 'M', 'birth_date' => '1985-12-03', 'ocean' => ['O' => 64, 'C' => 79, 'E' => 71, 'A' => 62, 'N' => 42], 'assessment_days_ago' => 7],
+            ['name' => 'Felipe', 'last_name' => 'Acosta', 'email' => 'felipe.demo@mis.com', 'client_type' => 'empresa', 'role' => 'company_admin', 'sex' => 'M', 'birth_date' => '1985-12-03', 'ocean' => ['O' => 64, 'C' => 79, 'E' => 71, 'A' => 62, 'N' => 42], 'assessment_days_ago' => 7],
         ];
     }
 }

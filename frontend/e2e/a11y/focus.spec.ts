@@ -413,6 +413,28 @@ test('T019.9 · PG-36 · progreso: crear objetivo anuncia el éxito y devuelve e
     .toBeFocused();
 });
 
+test('progreso del mentor: actualiza el resumen al lograr un objetivo', async ({ browser }) => {
+  const page = await newPage(browser, 'mentor', WIDTHS.desktop);
+  await page.goto(`/dashboard/mentor/progress/${fixtures.anaId}?relationship_id=${fixtures.relationshipId}`);
+  await waitForPage(page);
+
+  const title = `Objetivo para el resumen ${Date.now()}`;
+  const ratio = page.getByText(/^\d+\/\d+ logrados$/);
+  const [completed, total] = (await ratio.innerText()).match(/\d+/g)!.map(Number);
+  await page.getByRole('button', { name: 'Nuevo objetivo' }).click();
+  await page.getByLabel('Título').fill(title);
+  await page.getByLabel('Criterio de logro').fill('Actualizar el resumen sin recargar');
+  await page.getByLabel('Fecha límite').fill('2027-12-31T10:00');
+  await page.getByRole('button', { name: 'Crear objetivo' }).click();
+
+  const objective = page.getByRole('listitem').filter({ hasText: title });
+  const achieve = objective.getByRole('button', { name: 'Logrado', exact: true });
+  await expect(ratio).toHaveText(`${completed}/${total + 1} logrados`);
+  await achieve.click();
+  await expect(achieve).toHaveCount(0);
+  await expect(ratio).toHaveText(`${completed + 1}/${total + 1} logrados`);
+});
+
 test('T019.9 · PG-42 · progreso: proponer objetivo anuncia el éxito y devuelve el foco', async ({ browser }) => {
   const page = await newPage(browser, 'ana', WIDTHS.desktop);
   await page.goto('/dashboard/progreso');
@@ -510,6 +532,31 @@ test('T019.9 · PG-37 · registro: el foco llega al h1 del onboarding', async ({
     .toBeFocused();
 });
 
+test('primer panel personal: muestra los resultados y planes al completar Big Five', async ({ browser }) => {
+  const page = await newPage(browser, null, WIDTHS.desktop);
+  await page.goto('/register/personal');
+  await waitForPage(page);
+
+  await page.getByLabel('Nombre').fill('Auditor');
+  await page.getByLabel('Apellidos').fill('Big Five');
+  await page.getByLabel('Correo electrónico').fill(`registro.big-five.${Date.now()}@audit.mis.test`);
+  await page.getByLabel('Contraseña', { exact: true }).fill('AuditFoco123');
+  await page.getByLabel('Fecha de nacimiento').fill('1990-01-15');
+  await expect(page.locator('[name="plan_id"]').first()).toBeChecked();
+  await page.getByRole('button', { name: 'Crear Cuenta' }).click();
+  await page.waitForURL('**/onboarding/test-personalidad');
+
+  for (let i = 0; i < 120; i += 1) {
+    await page.getByRole('radio').nth(i % 5).check();
+    await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Ver mis resultados' }).click();
+
+  await page.waitForURL('**/dashboard/personal');
+  await expect(page.getByRole('heading', { name: 'Perfil OCEAN', exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Planes personales', exact: true })).toBeVisible();
+});
+
 test('T019.9 · PG-37 · perfil: cambiar el idioma mueve el foco al h1', async ({ browser }) => {
   const page = await newPage(browser, 'relleno04', WIDTHS.desktop);
   await page.goto('/profile');
@@ -527,6 +574,23 @@ test('T019.9 · PG-37 · perfil: cambiar el idioma mueve el foco al h1', async (
   await expect(heading).toBeVisible({ timeout: 15_000 });
   await expect(heading, `localized profile h1 should be focused (got ${await describeFocused(page)})`)
     .toBeFocused();
+
+  const translations = {
+    en: { heading: 'Profile', nav: 'Main navigation', label: 'Language' },
+    pt: { heading: 'Perfil', nav: 'Navegação principal', label: 'Idioma' },
+  };
+  for (const language of [nextLocale, nextLocale === 'en' ? 'pt' : 'en'] as const) {
+    if (language !== nextLocale) {
+      await page.getByLabel(translations[nextLocale].label).selectOption(language);
+    }
+    await expect(page).toHaveURL(new RegExp(`/${language}/profile$`));
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(heading).toHaveText(translations[language].heading);
+    await expect(page.getByRole('navigation', { name: translations[language].nav })).toBeVisible();
+  }
+  await page.getByLabel(translations[nextLocale === 'en' ? 'pt' : 'en'].label).selectOption('es');
+  await expect(page).toHaveURL((url) => url.pathname === '/profile');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
 });
 
 test('T019.9 · PG-37 · mentoría: solicitar enfoca el aviso de pendiente', async ({ browser }) => {
@@ -732,6 +796,38 @@ test('T020.8 · check-in: kai sin entitlement no ve la tarjeta ni pide sus datos
 
 // — T020.8 · evidencia de objetivo —
 
+test('crear reto: conserva y sube el archivo seleccionado', async ({ browser }) => {
+  const page = await newPage(browser, 'mentor', WIDTHS.desktop);
+  await page.goto('/dashboard/mentor/challenges');
+  await waitForPage(page);
+
+  const title = `Reto con archivo ${Date.now()}`;
+  const fileName = 'contenido-del-reto.txt';
+  await page.getByLabel('Título del reto').fill(title);
+  const input = page.getByLabel('Archivo del reto');
+  await input.setInputFiles({ name: fileName, mimeType: 'text/plain', buffer: Buffer.from('contenido') });
+  await expect(input).toHaveValue(new RegExp(fileName + '$'));
+  await page.getByRole('button', { name: 'Crear reto' }).click();
+
+  await expect(page.getByText('Reto creado.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+});
+
+test('evidencia: conserva y sube el archivo sin nota', async ({ browser }) => {
+  const page = await newPage(browser, 'ana', WIDTHS.desktop);
+  await page.goto('/dashboard/progreso');
+  await waitForPage(page);
+
+  const objective = page.locator('li').filter({ has: page.getByRole('button', { name: 'Aportar evidencia' }) }).first();
+  await objective.getByRole('button', { name: 'Aportar evidencia' }).click();
+  const fileName = `evidencia-sin-nota-${Date.now()}.txt`;
+  const input = objective.getByLabel('Archivo (opcional)');
+  await input.setInputFiles({ name: fileName, mimeType: 'text/plain', buffer: Buffer.from('contenido') });
+  await expect(input).toHaveValue(new RegExp(fileName + '$'));
+  await objective.getByRole('button', { name: 'Adjuntar evidencia' }).click();
+  await expect(objective.getByRole('link', { name: `Descargar ${fileName}` })).toBeVisible();
+});
+
 test('T020.8 · evidencia: adjunta un .txt, anuncia y devuelve el foco; .html es error de campo', async ({ browser }) => {
   const page = await newPage(browser, 'ana', WIDTHS.desktop);
   let evidencePosts = 0;
@@ -744,7 +840,7 @@ test('T020.8 · evidencia: adjunta un .txt, anuncia y devuelve el foco; .html es
   await addButton.click();
 
   const fileName = `evidencia-t0208-${Date.now() % 100000}.txt`;
-  await objective.getByLabel('Nota').fill('Evidencia de la suite T020.8');
+  await objective.getByRole('textbox', { name: 'Nota', exact: true }).fill('Evidencia de la suite T020.8');
   await objective.getByLabel('Archivo (opcional)').setInputFiles({ name: fileName, mimeType: 'text/plain', buffer: Buffer.from('contenido') });
   await objective.getByRole('button', { name: 'Adjuntar evidencia' }).click();
 
@@ -754,7 +850,7 @@ test('T020.8 · evidencia: adjunta un .txt, anuncia y devuelve el foco; .html es
   expect(evidencePosts).toBeGreaterThan(0);
 
   await addButton.click();
-  await objective.getByLabel('Nota').fill('Otra evidencia');
+  await objective.getByRole('textbox', { name: 'Nota', exact: true }).fill('Otra evidencia');
   await objective.getByLabel('Archivo (opcional)').setInputFiles({ name: 'mala-t0208.html', mimeType: 'text/html', buffer: Buffer.from('<p>x</p>') });
   evidencePosts = 0;
   await objective.getByRole('button', { name: 'Adjuntar evidencia' }).click();
@@ -772,7 +868,7 @@ test('T020.9 · evidencia solo con nota: se acepta, anuncia y devuelve el foco',
   await addButton.click();
 
   // Sin fichero: RHF entrega una FileList vacía, que el esquema normaliza.
-  await objective.getByLabel('Nota').fill('Evidencia solo con nota T020.9');
+  await objective.getByRole('textbox', { name: 'Nota', exact: true }).fill('Evidencia solo con nota T020.9');
   await objective.getByRole('button', { name: 'Adjuntar evidencia' }).click();
 
   await expect(objective.locator('[role="status"]').filter({ hasText: 'Evidencia añadida' })).toHaveCount(1, { timeout: 20_000 });

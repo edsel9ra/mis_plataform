@@ -40,6 +40,15 @@ const fileOf = (size: number, type = 'application/pdf') =>
 const sized = (file: File, size: number) => Object.defineProperty(file, 'size', { value: size });
 
 describe('mentor workspace schemas emit mentor_workspace.validation.* keys', () => {
+  it('normalizes the selected challenge file before validating it', () => {
+    const file = new File(['content'], 'challenge.txt', { type: 'text/plain' });
+    expect(mentorChallengeSchema.parse({
+      title: 'A challenge',
+      content_file: { 0: file, length: 1 },
+    }).content_file).toBe(file);
+    expectKeyMessages(mentorChallengeSchema.safeParse({ title: 'A challenge', content_file: { length: 0 } }));
+  });
+
   it('mentorChallengeSchema: every rule reports a key', () => {
     const goodFile = fileOf(64);
     expectKeyMessages(mentorChallengeSchema.safeParse({ title: 'ab', content_file: goodFile }));

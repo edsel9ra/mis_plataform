@@ -35,7 +35,6 @@ export function ObjectiveEvidenceForm({
     resolver: zodResolver(objectiveEvidenceSchema),
     defaultValues: { note: '' },
   });
-  const fileRegistration = form.register('file');
 
   async function submit(values: ObjectiveEvidenceFormValues) {
     try {
@@ -63,13 +62,9 @@ export function ObjectiveEvidenceForm({
         hint={selectedFileName || t('progress.evidence.file_hint')}
         accept={ACCEPT}
         error={validationMessage(form.formState.errors.file?.message, t)}
-        {...fileRegistration}
-        onChange={(event) => {
-          fileRegistration.onChange(event);
-          const file = event.target.files?.[0];
-          setSelectedFileName(file?.name ?? '');
-          form.setValue('file', file as ObjectiveEvidenceFormValues['file'], { shouldDirty: true, shouldValidate: true });
-        }}
+        {...form.register('file', {
+          onChange: (event) => setSelectedFileName(event.target.files?.[0]?.name ?? ''),
+        })}
       />
 
       {mutation.error ? <Alert variant="error">{apiErrorMessage(mutation.error, t) || t('progress.evidence.error')}</Alert> : null}

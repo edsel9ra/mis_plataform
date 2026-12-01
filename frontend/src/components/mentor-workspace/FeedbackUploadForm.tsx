@@ -26,7 +26,6 @@ export function FeedbackUploadForm({
     resolver: zodResolver(mentorFeedbackSchema),
     defaultValues: { note: '', feedback_file: undefined },
   });
-  const fileRegistration = form.register('feedback_file');
 
   async function submit(values: MentorFeedbackFormValues) {
     try {
@@ -45,13 +44,9 @@ export function FeedbackUploadForm({
         hint={selectedFileName || t('mentor_workspace.choose_audio_video')}
         accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/webm,video/mp4,video/quicktime,video/webm"
         error={validationMessage(form.formState.errors.feedback_file?.message, t)}
-        {...fileRegistration}
-        onChange={(event) => {
-          fileRegistration.onChange(event);
-          const file = event.target.files?.[0];
-          setSelectedFileName(file?.name ?? '');
-          form.setValue('feedback_file', file as MentorFeedbackFormValues['feedback_file'], { shouldDirty: true, shouldValidate: true });
-        }}
+        {...form.register('feedback_file', {
+          onChange: (event) => setSelectedFileName(event.target.files?.[0]?.name ?? ''),
+        })}
       />
       <p className="text-xs text-slate-500">{t('mentor_workspace.feedback_upload_only_hint')}</p>
       <Textarea label={t('mentor_workspace.feedback_note')} rows={3} error={validationMessage(form.formState.errors.note?.message, t)} {...form.register('note')} />
