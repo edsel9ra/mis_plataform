@@ -551,7 +551,13 @@ test('primer panel personal: muestra los resultados y planes al completar Big Fi
     await page.getByRole('radio').nth(i % 5).check();
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Ver mis resultados' }).click();
+  const [submitResponse] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/personality/submit-answers',
+    ),
+    page.getByRole('button', { name: 'Ver mis resultados' }).click(),
+  ]);
+  expect(submitResponse.status()).toBe(201);
 
   await page.waitForURL('**/dashboard/personal');
   await expect(page.getByRole('heading', { name: 'Perfil OCEAN', exact: true })).toBeVisible({ timeout: 20_000 });
