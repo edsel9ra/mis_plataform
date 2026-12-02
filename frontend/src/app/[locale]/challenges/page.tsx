@@ -150,6 +150,7 @@ function ChallengeCard({
   locale: string;
 }) {
   const t = useTranslations();
+  const contentUrl = challenge.content_url || challenge.content_file_url;
 
   return (
     <li>
@@ -165,6 +166,11 @@ function ChallengeCard({
           {t(challengeStatusKey(challenge.status))}
         </Badge>
       </div>
+      {contentUrl && (
+        <a className="mt-2 inline-block break-words text-sm font-semibold text-primary-700 underline" href={contentUrl}>
+          {challenge.content_name || t('mentor_workspace.open_content')}
+        </a>
+      )}
       {challenge.due_at ? (
         <p className="mt-2 text-xs text-slate-500">
           {t('challenges.due_at')}: {new Date(challenge.due_at).toLocaleDateString(locale)}

@@ -330,7 +330,6 @@ class AccessibilityAuditSeeder extends Seeder
         $created['challenges'] = Challenge::query()->count();
         $created['challenge_submissions'] = ChallengeSubmission::query()->count();
         $created['feedback_entries'] = FeedbackEntry::query()->count();
-        $created['media_assets'] = MediaAsset::query()->count();
 
         // ── Workspace records for ana ────────────────────────────────────
         NeurocognitiveObservation::factory()->create([
@@ -447,6 +446,18 @@ class AccessibilityAuditSeeder extends Seeder
             'status' => 'in_progress',
         ]);
         $inProgressModuleChallenge->forceFill(['path_module_id' => $moduleInProgress->id])->save();
+        $statementPath = "audit/challenge-{$inProgressModuleChallenge->id}.txt";
+        Storage::disk('local')->put($statementPath, "Enunciado del reto de auditoría.\n");
+        $inProgressModuleChallenge->mediaAssets()->create([
+            'relationship_id' => $anaRel->id,
+            'uploaded_by' => $mentor->id,
+            'purpose' => 'challenge_content',
+            'disk' => 'local',
+            'path' => $statementPath,
+            'original_name' => 'enunciado-del-reto.txt',
+            'mime_type' => 'text/plain',
+            'size' => Storage::disk('local')->size($statementPath),
+        ]);
 
         // A legacy status the calculator does not recognize → «Incompleto…».
         $unknownModuleChallenge = Challenge::factory()->forRelationship($anaRel)->create([
@@ -460,6 +471,7 @@ class AccessibilityAuditSeeder extends Seeder
         // $moduleNoData keeps no linked challenges → «Sin datos» on the map.
 
         $created['challenges'] = Challenge::query()->count();
+        $created['media_assets'] = MediaAsset::query()->count();
         $created['learning_paths'] = LearningPath::query()->count();
         $created['user_learning_progress'] = UserLearningProgress::query()->count();
 

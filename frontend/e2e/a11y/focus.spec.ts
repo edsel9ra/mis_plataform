@@ -827,6 +827,11 @@ test('entrega de reto: el mentor ve el archivo y su feedback actualiza la entreg
   const feedback = `Feedback para ${name}`;
   await mentee.goto('/challenges');
   const challenge = mentee.getByRole('listitem').filter({ has: mentee.getByRole('heading', { name: title, exact: true }) });
+  const statement = challenge.getByRole('link', { name: 'enunciado-del-reto.txt', exact: true });
+  await expect(statement).toBeVisible();
+  const statementDownload = await mentee.request.get(await statement.getAttribute('href') ?? '');
+  expect(statementDownload.ok()).toBeTruthy();
+  expect(await statementDownload.text()).toBe('Enunciado del reto de auditoría.\n');
   await challenge.getByRole('button', { name: 'Entregar reto' }).click();
   await challenge.getByLabel('Archivo de entrega').setInputFiles({
     name, mimeType: 'text/plain', buffer: Buffer.from('Mi entrega del reto'),
