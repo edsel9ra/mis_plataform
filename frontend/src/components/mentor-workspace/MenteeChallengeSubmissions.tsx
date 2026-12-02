@@ -108,8 +108,15 @@ function SubmissionForm({ challenge, relationshipId, menteeId }: {
     }
   }
 
+  function clearSuccess() {
+    if (mutation.isSuccess) mutation.reset();
+  }
+
   return (
-    <form onSubmit={(event) => void form.handleSubmit(submit)(event)} className="space-y-3">
+    <form onChange={clearSuccess} onSubmit={(event) => {
+      clearSuccess();
+      void form.handleSubmit(submit)(event);
+    }} className="space-y-3">
       {challenge.can_upload_submission ? (
         <FileUploadField
           label={t('mentor_workspace.submission_file')}

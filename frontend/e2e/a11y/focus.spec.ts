@@ -841,6 +841,14 @@ test('entrega de reto: el mentor ve el archivo y su feedback actualiza la entreg
   const menteeSubmission = challenge.getByRole('listitem').filter({ has: mentee.getByRole('link', { name, exact: true }) });
   await expect(menteeSubmission.getByText('Entregada', { exact: true })).toBeVisible();
 
+  await challenge.getByLabel('Archivo de entrega').setInputFiles({
+    name: 'invalid.ttf', mimeType: 'font/ttf', buffer: Buffer.from('unsupported file'),
+  });
+  await expect(challenge.getByText('Entrega enviada.')).toBeHidden();
+  await challenge.getByRole('button', { name: 'Enviar entrega' }).click();
+  await expect(challenge.getByRole('alert').filter({ hasText: 'Selecciona un archivo de un tipo admitido.' })).toBeVisible();
+  await expect(challenge.getByText('Entrega enviada.')).toBeHidden();
+
   const mentor = await newPage(browser, 'mentor', WIDTHS.desktop);
   await mentor.goto(`/dashboard/mentor/users/${fixtures.anaId}?relationship_id=${fixtures.relationshipId}`);
   await mentor.getByRole('tab', { name: 'Retos', exact: true }).click();
