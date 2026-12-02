@@ -20,6 +20,7 @@ class StoreFeedbackRequest extends FormRequest
             'user_id' => ['nullable', 'uuid'],
             'relationship_id' => ['nullable', 'uuid'],
             'challenge_id' => ['nullable', 'uuid'],
+            'challenge_submission_id' => ['nullable', 'uuid'],
             'body' => ['nullable', 'string', 'max:20000'],
             'recording_url' => ['prohibited'],
             'media_url' => ['prohibited'],

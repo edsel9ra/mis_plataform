@@ -32,6 +32,7 @@ export interface MentorChallengePayload {
 export interface MentorFeedbackPayload {
   user_id: string;
   relationship_id: string;
+  submission?: { challengeId: string; id: string };
   note?: string;
   feedback_file?: File;
 }
@@ -299,13 +300,23 @@ export function useCreateMentorFeedback() {
 
   return useMutation({
     mutationFn: (payload: MentorFeedbackPayload) => api.post<MentorFeedback>(
-      MENTOR_WORKSPACE_ENDPOINTS.feedback,
+      payload.submission
+        ? `${MENTOR_WORKSPACE_ENDPOINTS.challenge(payload.submission.challengeId)}/feedback`
+        : MENTOR_WORKSPACE_ENDPOINTS.feedback,
       feedbackFormData(payload),
       { timeoutMs: MEDIA_UPLOAD_TIMEOUT_MS },
     ),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.mentorFeedback(variables.user_id, variables.relationship_id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.mentorFeedback() });
+      if (variables.submission) {
+        const { challengeId } = variables.submission;
+        void queryClient.invalidateQueries({ queryKey: queryKeys.mentorChallenge(challengeId, variables.relationship_id) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.challengeSubmissions(challengeId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.challengeFeedback(challengeId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.progressHistory() });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.mentorHistory(variables.user_id) });
+      }
     },
   });
 }
@@ -324,6 +335,7 @@ function feedbackFormData(payload: MentorFeedbackPayload): FormData {
   const formData = new FormData();
   formData.append('user_id', payload.user_id);
   formData.append('relationship_id', payload.relationship_id);
+  if (payload.submission) formData.append('challenge_submission_id', payload.submission.id);
   if (payload.note) formData.append('note', payload.note);
   if (payload.feedback_file) formData.append('feedback_file', payload.feedback_file);
 

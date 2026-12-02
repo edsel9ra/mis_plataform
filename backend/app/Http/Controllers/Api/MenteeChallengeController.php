@@ -33,12 +33,19 @@ class MenteeChallengeController
         $query = Challenge::query()
             ->where('relationship_id', $relationship)
             ->where('mentee_id', $request->user()->id);
-        if ($this->access->allowsEntitlement($authorized, PlanEntitlementService::CHALLENGE_MEDIA)) {
+        $canUpload = $this->access->allowsEntitlement($authorized, PlanEntitlementService::CHALLENGE_MEDIA);
+        if ($canUpload) {
             $query->with('mediaAssets');
         }
         $challenges = $query
             ->latest()
             ->paginate(min(max((int) $request->input('per_page', 20), 1), 100));
+
+        $canViewFeedback = $this->access->allowsEntitlement($authorized, PlanEntitlementService::CHALLENGE_FEEDBACK);
+        foreach ($challenges as $challenge) {
+            $challenge->setAttribute('can_upload_submission', $canUpload);
+            $challenge->setAttribute('can_view_feedback', $canViewFeedback);
+        }
 
         return ChallengeResource::collection($challenges)->response();
     }

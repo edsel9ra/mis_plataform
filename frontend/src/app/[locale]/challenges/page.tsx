@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageSpinner, Spinner } from '@/components/ui/spinner';
 import { ChallengePathModuleSelect } from '@/components/progress/ChallengePathModuleSelect';
+import { MenteeChallengeSubmissions } from '@/components/mentor-workspace/MenteeChallengeSubmissions';
 import { ApiError } from '@/lib/api';
 import { challengeStatusKey } from '@/lib/progress';
 import { useMenteeChallenges } from '@/hooks/use-challenges';
@@ -66,7 +67,7 @@ export default function ChallengesPage() {
           <Card><p className="text-sm text-slate-500">{t('challenges.no_relationships')}</p></Card>
         ) : (
           activePersonal.map((rel) => (
-            <RelationshipChallenges key={rel.id} relationship={rel} paths={learningPaths.data} />
+            <RelationshipChallenges key={rel.id} relationship={rel} menteeId={user.id} paths={learningPaths.data} />
           ))
         )}
       </div>
@@ -76,9 +77,11 @@ export default function ChallengesPage() {
 
 function RelationshipChallenges({
   relationship,
+  menteeId,
   paths,
 }: {
   relationship: Relationship;
+  menteeId: string;
   paths: LearningPathProgress[] | undefined;
 }) {
   const t = useTranslations();
@@ -121,6 +124,8 @@ function RelationshipChallenges({
             <ChallengeCard
               key={challenge.id}
               challenge={challenge}
+              relationshipId={relationship.id}
+              menteeId={menteeId}
               paths={paths}
               locale={locale}
             />
@@ -133,14 +138,19 @@ function RelationshipChallenges({
 
 function ChallengeCard({
   challenge,
+  relationshipId,
+  menteeId,
   paths,
   locale,
 }: {
   challenge: MentorChallenge;
+  relationshipId: string;
+  menteeId: string;
   paths: LearningPathProgress[] | undefined;
   locale: string;
 }) {
   const t = useTranslations();
+  const contentUrl = challenge.content_url || challenge.content_file_url;
 
   return (
     <li>
@@ -156,6 +166,11 @@ function ChallengeCard({
           {t(challengeStatusKey(challenge.status))}
         </Badge>
       </div>
+      {contentUrl && (
+        <a className="mt-2 inline-block break-words text-sm font-semibold text-primary-700 underline" href={contentUrl}>
+          {challenge.content_name || t('mentor_workspace.open_content')}
+        </a>
+      )}
       {challenge.due_at ? (
         <p className="mt-2 text-xs text-slate-500">
           {t('challenges.due_at')}: {new Date(challenge.due_at).toLocaleDateString(locale)}
@@ -168,6 +183,7 @@ function ChallengeCard({
           paths={paths}
         />
       </div>
+      <MenteeChallengeSubmissions challenge={challenge} relationshipId={relationshipId} menteeId={menteeId} />
     </Card>
     </li>
   );

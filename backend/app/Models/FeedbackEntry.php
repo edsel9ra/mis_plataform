@@ -14,6 +14,7 @@ class FeedbackEntry extends Model
 
     protected $fillable = [
         'feedback_thread_id',
+        'challenge_submission_id',
         'author_id',
         'body',
     ];

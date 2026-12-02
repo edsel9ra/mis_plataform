@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { validationMessage } from '@/lib/validation-message';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,11 +15,14 @@ import { mentorFeedbackSchema, type MentorFeedbackFormInput, type MentorFeedback
 export function FeedbackUploadForm({
   userId,
   relationshipId,
+  submission,
 }: {
   userId: string;
   relationshipId: string;
+  submission?: { challengeId: string; id: string };
 }) {
   const t = useTranslations();
+  const noteId = useId();
   const mutation = useCreateMentorFeedback();
   const [selectedFileName, setSelectedFileName] = useState('');
   const form = useForm<MentorFeedbackFormInput, unknown, MentorFeedbackFormValues>({
@@ -29,7 +32,7 @@ export function FeedbackUploadForm({
 
   async function submit(values: MentorFeedbackFormValues) {
     try {
-      await mutation.mutateAsync({ user_id: userId, relationship_id: relationshipId, note: values.note, feedback_file: values.feedback_file });
+      await mutation.mutateAsync({ user_id: userId, relationship_id: relationshipId, submission, note: values.note, feedback_file: values.feedback_file });
       form.reset();
       setSelectedFileName('');
     } catch {
@@ -49,7 +52,7 @@ export function FeedbackUploadForm({
         })}
       />
       <p className="text-xs text-slate-500">{t('mentor_workspace.feedback_upload_only_hint')}</p>
-      <Textarea label={t('mentor_workspace.feedback_note')} rows={3} error={validationMessage(form.formState.errors.note?.message, t)} {...form.register('note')} />
+      <Textarea id={noteId} label={t('mentor_workspace.feedback_note')} rows={3} error={validationMessage(form.formState.errors.note?.message, t)} {...form.register('note')} />
       {mutation.error && <Alert variant="error">{t('mentor_workspace.save_error')}</Alert>}
       {mutation.isSuccess && <Alert variant="success">{t('mentor_workspace.feedback_saved')}</Alert>}
       <Button type="submit" loading={mutation.isPending}>{t('mentor_workspace.send_feedback')}</Button>

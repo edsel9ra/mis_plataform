@@ -137,6 +137,9 @@ export interface MentorChallenge {
   submissions_count?: number;
   check_ins?: ChallengeCheckIn[];
   submissions?: ChallengeSubmission[];
+  can_upload_submission?: boolean;
+  can_view_feedback?: boolean;
+  can_review_submissions?: boolean;
 }
 
 export interface ChallengeCheckIn {
@@ -196,6 +199,7 @@ export interface MentorAlert {
 
 export interface MentorFeedback {
   id: string;
+  challenge_submission_id?: string | null;
   user_id?: string;
   user?: MentorProfileUser | null;
   relationship_id?: string | null;
