@@ -47,6 +47,9 @@ class ChallengeResource extends JsonResource
             'content_name' => $this->when($mediaUrl !== null, fn () => $media->original_name),
             'content_type' => $this->when($mediaUrl !== null, fn () => $media->mime_type),
             'submissions' => ChallengeSubmissionResource::collection($this->whenLoaded('submissions')),
+            'can_upload_submission' => $this->whenHas('can_upload_submission'),
+            'can_view_feedback' => $this->whenHas('can_view_feedback'),
+            'can_review_submissions' => $this->whenHas('can_review_submissions'),
             'check_ins' => $this->when(
                 $checkIns !== null,
                 fn () => ChallengeCheckInResource::collection($checkIns),

@@ -1514,6 +1514,17 @@
     "book_another": "Reservar outra"
   },
   "challenges": {
+    "submission_title": "Entregar desafio",
+    "submission_send": "Enviar entrega",
+    "submission_submitted": "Entregue",
+    "submission_reviewed": "Revisada",
+    "submission_load_error": "Não foi possível carregar a atividade do desafio.",
+    "submission_save_error": "Não foi possível enviar a entrega. Tente novamente.",
+    "submission_note_only": "Seu plano não permite anexos. Você pode enviar uma nota.",
+    "submission_file_hint": "Escolha um arquivo de até 25 MB",
+    "submission_feedback": "Dar feedback sobre esta entrega",
+    "submission_note_max": "A nota não pode exceder 20.000 caracteres.",
+    "submission_success": "Entrega enviada.",
     "title": "Meus desafios",
     "subtitle": "Seus desafios atribuídos e o módulo da trilha ao qual pertencem.",
     "mentee_only": "Os desafios estão disponíveis apenas para mentorados.",

@@ -1514,6 +1514,17 @@
     "book_another": "Book another"
   },
   "challenges": {
+    "submission_title": "Submit challenge",
+    "submission_send": "Send submission",
+    "submission_submitted": "Submitted",
+    "submission_reviewed": "Reviewed",
+    "submission_load_error": "Could not load challenge activity.",
+    "submission_save_error": "Could not send the submission. Try again.",
+    "submission_note_only": "Your plan does not allow attachments. You can submit a note.",
+    "submission_file_hint": "Choose a file up to 25 MB",
+    "submission_feedback": "Give feedback on this submission",
+    "submission_note_max": "The note cannot exceed 20,000 characters.",
+    "submission_success": "Submission sent.",
     "title": "My challenges",
     "subtitle": "Your assigned challenges and the path module they belong to.",
     "mentee_only": "Challenges are only available to mentees.",

@@ -21,6 +21,7 @@ import { ChallengePathModuleSelect } from '@/components/progress/ChallengePathMo
 import { ChallengeStatusSelect } from '@/components/mentor-workspace/ChallengeStatusSelect';
 import { AttentionComparison } from '@/components/mentor-workspace/AttentionComparison';
 import { FeedbackUploadForm } from '@/components/mentor-workspace/FeedbackUploadForm';
+import { ChallengeSubmissionItem } from '@/components/mentor-workspace/ChallengeSubmissionItem';
 import { MentorObservationForm } from '@/components/mentor-workspace/MentorObservationForm';
 import { WorkspaceFeatureGate } from '@/components/mentor-workspace/PlanAccess';
 import { SystemicMapEditor } from '@/components/mentor-workspace/SystemicMapEditor';
@@ -372,6 +373,7 @@ function ChallengesPanel({ userId, relationshipId }: { userId: string; relations
             <ChallengeActivityCard
               key={challenge.id}
               challenge={challenge}
+              userId={userId}
               relationshipId={relationshipId}
               learningPaths={learningPathsQuery.data}
             />
@@ -382,7 +384,7 @@ function ChallengesPanel({ userId, relationshipId }: { userId: string; relations
   );
 }
 
-function ChallengeActivityCard({ challenge, relationshipId, learningPaths }: { challenge: MentorChallenge; relationshipId: string; learningPaths?: LearningPathProgress[] }) {
+function ChallengeActivityCard({ challenge, userId, relationshipId, learningPaths }: { challenge: MentorChallenge; userId: string; relationshipId: string; learningPaths?: LearningPathProgress[] }) {
   const t = useTranslations();
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
@@ -392,7 +394,7 @@ function ChallengeActivityCard({ challenge, relationshipId, learningPaths }: { c
   const submissions = detailsQuery.data?.submissions ?? [];
 
   return (
-    <Card className="border-slate-200">
+    <Card className="border-slate-200" role="group" aria-label={challenge.title}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="font-semibold text-slate-950">{challenge.title}</h3>
@@ -418,7 +420,7 @@ function ChallengeActivityCard({ challenge, relationshipId, learningPaths }: { c
           />
         </div>
       ) : null}
-      <Button type="button" variant="ghost" size="sm" className="mt-4" onClick={() => setExpanded((current) => !current)}>
+      <Button type="button" variant="ghost" size="sm" className="mt-4" aria-expanded={expanded} onClick={() => setExpanded((current) => !current)}>
         {expanded ? t('mentor_workspace.hide_activity') : t('mentor_workspace.view_activity')}
       </Button>
       {expanded && (
@@ -431,7 +433,23 @@ function ChallengeActivityCard({ challenge, relationshipId, learningPaths }: { c
               </div>
               <div>
                 <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900"><FileText className="h-4 w-4 text-primary-600" aria-hidden="true" />{t('mentor_workspace.submissions')}</h4>
-                 {submissions.length ? <div className="space-y-2">{submissions.map((submission) => <div key={submission.id} className="rounded-xl bg-slate-50 p-3 text-xs">{submission.file_url ? <a href={submission.file_url} target="_blank" rel="noreferrer" className="font-semibold text-primary-700 hover:underline">{submission.file_name || t('mentor_workspace.open_submission')}</a> : <p className="font-semibold text-slate-700">{t('mentor_workspace.submission_without_file')}</p>}{submission.note && <p className="mt-1 text-slate-600">{submission.note}</p>}<p className="mt-1 text-slate-500">{formatDate(submission.submitted_at || submission.created_at, locale)}</p></div>)}</div> : <p className="text-xs text-slate-500">{t('mentor_workspace.no_submissions')}</p>}
+                {submissions.length ? (
+                  <ul aria-label={t('mentor_workspace.submissions')} className="space-y-2">
+                    {submissions.map((submission) => (
+                      <li key={submission.id} className="min-w-0 space-y-3 rounded-xl bg-slate-50 p-3">
+                        <ChallengeSubmissionItem submission={submission} />
+                        {detailsQuery.data?.can_review_submissions && (
+                          <details>
+                            <summary className="cursor-pointer text-sm font-semibold text-primary-700">{t('challenges.submission_feedback')}</summary>
+                            <div className="mt-3">
+                              <FeedbackUploadForm userId={userId} relationshipId={relationshipId} submission={{ id: submission.id, challengeId: challenge.id }} />
+                            </div>
+                          </details>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-xs text-slate-500">{t('mentor_workspace.no_submissions')}</p>}
               </div>
             </div>
           )}

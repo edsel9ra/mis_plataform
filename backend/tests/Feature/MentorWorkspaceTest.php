@@ -195,6 +195,56 @@ it('supports personal challenge content, dual attention sources, submissions and
     expect(MediaAsset::query()->where('purpose', 'mentor_feedback')->count())->toBe(1);
 });
 
+it('links feedback only to the selected submission and marks it reviewed', function () {
+    Storage::fake('local');
+    subscribeUser($this->mentee, workspacePlan('personal_premium'));
+    $challenge = Challenge::factory()->create([
+        'relationship_id' => $this->relationship->id,
+        'mentor_id' => $this->mentor->id,
+        'mentee_id' => $this->mentee->id,
+        'status' => 'assigned',
+    ]);
+    $other = $challenge->replicate();
+    $other->save();
+
+    $this->actingAs($this->mentee)
+        ->getJson("/api/v1/relationships/{$this->relationship->id}/challenges")
+        ->assertOk()
+        ->assertJsonPath('data.0.can_upload_submission', true)
+        ->assertJsonPath('data.0.can_view_feedback', true);
+
+    $submissionId = $this->post(
+        "/api/v1/challenges/{$challenge->id}/submissions",
+        ['file' => UploadedFile::fake()->create('submission.txt', 2, 'text/plain')],
+    )->assertCreated()->assertJsonPath('status', 'submitted')->json('id');
+
+    $feedback = ['challenge_submission_id' => $submissionId, 'body' => 'Well done.'];
+    $query = "?relationship_id={$this->relationship->id}";
+    $this->actingAs($this->mentor)
+        ->postJson("/api/v1/mentor/challenges/{$other->id}/feedback{$query}", $feedback)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('challenge_submission_id');
+    $this->getJson("/api/v1/mentor/challenges/{$challenge->id}{$query}")
+        ->assertOk()
+        ->assertJsonPath('can_review_submissions', true)
+        ->assertJsonPath('submissions.0.id', $submissionId)
+        ->assertJsonPath('submissions.0.file_name', 'submission.txt')
+        ->assertJsonPath('submissions.0.status', 'submitted');
+    $this->postJson("/api/v1/mentor/challenges/{$challenge->id}/feedback{$query}", $feedback)
+        ->assertCreated()
+        ->assertJsonPath('challenge_submission_id', $submissionId);
+
+    $this->actingAs($this->mentee)
+        ->getJson("/api/v1/challenges/{$challenge->id}/submissions")
+        ->assertOk()
+        ->assertJsonPath('data.0.status', 'reviewed')
+        ->assertJsonStructure(['data' => [['reviewed_at']]]);
+    $this->getJson("/api/v1/challenges/{$challenge->id}/feedback")
+        ->assertOk()
+        ->assertJsonPath('entries.0.challenge_submission_id', $submissionId)
+        ->assertJsonPath('entries.0.body', 'Well done.');
+});
+
 it('keeps systemic maps mentor-only and rejects group relationships at the personal boundary', function () {
     subscribeUser($this->mentee, workspacePlan('personal_premium'));
 

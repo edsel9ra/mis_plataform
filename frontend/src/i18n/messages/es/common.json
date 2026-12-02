@@ -1514,6 +1514,17 @@
     "book_another": "Reservar otra"
   },
   "challenges": {
+    "submission_title": "Entregar reto",
+    "submission_send": "Enviar entrega",
+    "submission_submitted": "Entregada",
+    "submission_reviewed": "Revisada",
+    "submission_load_error": "No se pudo cargar la actividad del reto.",
+    "submission_save_error": "No se pudo enviar la entrega. Inténtalo de nuevo.",
+    "submission_note_only": "Tu plan no permite adjuntar archivos. Puedes enviar una nota.",
+    "submission_file_hint": "Elige un archivo de hasta 25 MB",
+    "submission_feedback": "Dar feedback sobre esta entrega",
+    "submission_note_max": "La nota no puede superar los 20 000 caracteres.",
+    "submission_success": "Entrega enviada.",
     "title": "Mis retos",
     "subtitle": "Tus retos asignados y el módulo de ruta al que pertenecen.",
     "mentee_only": "Los retos solo están disponibles para mentees.",

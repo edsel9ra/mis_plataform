@@ -17,6 +17,17 @@ const uploadedFile = z.custom<File>(
 
 const supportedMentorMediaTypes = SUPPORTED_MEDIA_TYPES;
 
+export const challengeSubmissionSchema = z.object({
+  note: z.string().trim().max(20_000, { error: 'challenges.submission_note_max' }).optional(),
+  file: optionalFileInput(uploadedFile.refine(
+    (file) => supportedMentorMediaTypes.has(file.type),
+    { message: V('file_unsupported') },
+  )),
+}).refine(({ note, file }) => Boolean(note || file), { path: ['note'], message: V('note_or_file') });
+
+export type ChallengeSubmissionInput = z.input<typeof challengeSubmissionSchema>;
+export type ChallengeSubmissionValues = z.output<typeof challengeSubmissionSchema>;
+
 export const mentorChallengeSchema = z.object({
   title: z.string().trim().min(3, { error: V('title_min') }).max(160, { error: V('title_max') }),
   description: z.string().trim().max(2000, { error: V('text_max') }).optional(),

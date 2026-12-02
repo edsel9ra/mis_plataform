@@ -820,6 +820,45 @@ test('crear reto: conserva y sube el archivo seleccionado', async ({ browser }) 
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
 });
 
+test('entrega de reto: el mentor ve el archivo y su feedback actualiza la entrega', async ({ browser }) => {
+  const mentee = await newPage(browser, 'ana', WIDTHS.mobile);
+  const title = 'Reto del módulo en curso';
+  const name = `entrega-${Date.now()}.txt`;
+  const feedback = `Feedback para ${name}`;
+  await mentee.goto('/challenges');
+  const challenge = mentee.getByRole('listitem').filter({ has: mentee.getByRole('heading', { name: title, exact: true }) });
+  await challenge.getByRole('button', { name: 'Entregar reto' }).click();
+  await challenge.getByLabel('Archivo de entrega').setInputFiles({
+    name, mimeType: 'text/plain', buffer: Buffer.from('Mi entrega del reto'),
+  });
+  await challenge.getByRole('button', { name: 'Enviar entrega' }).click();
+  await expect(challenge.getByText('Entrega enviada.')).toBeVisible();
+  const menteeSubmission = challenge.getByRole('listitem').filter({ has: mentee.getByRole('link', { name, exact: true }) });
+  await expect(menteeSubmission.getByText('Entregada', { exact: true })).toBeVisible();
+
+  const mentor = await newPage(browser, 'mentor', WIDTHS.desktop);
+  await mentor.goto(`/dashboard/mentor/users/${fixtures.anaId}?relationship_id=${fixtures.relationshipId}`);
+  await mentor.getByRole('tab', { name: 'Retos', exact: true }).click();
+  const mentorChallenge = mentor.getByRole('group', { name: title, exact: true });
+  await mentorChallenge.getByRole('button', { name: 'Ver actividad' }).click();
+  const mentorSubmission = mentorChallenge.getByRole('listitem').filter({ has: mentor.getByRole('link', { name, exact: true }) });
+  const attachment = mentorSubmission.getByRole('link', { name, exact: true });
+  await expect(attachment).toBeVisible();
+  const download = await mentor.request.get(await attachment.getAttribute('href') ?? '');
+  expect(download.ok()).toBeTruthy();
+  expect(await download.text()).toBe('Mi entrega del reto');
+  await mentorSubmission.getByText('Dar feedback sobre esta entrega', { exact: true }).click();
+  await mentorSubmission.getByRole('textbox', { name: 'Nota (opcional si adjuntas un archivo)' }).fill(feedback);
+  await mentorSubmission.getByRole('button', { name: 'Enviar feedback' }).click();
+  await expect(mentorSubmission.getByText('Feedback enviado.')).toBeVisible();
+  await expect(mentorSubmission.getByText('Revisada', { exact: true })).toBeVisible();
+
+  await mentee.reload();
+  await challenge.getByRole('button', { name: 'Entregar reto' }).click();
+  await expect(menteeSubmission.getByText('Revisada', { exact: true })).toBeVisible();
+  await expect(menteeSubmission.getByText(feedback, { exact: true })).toBeVisible();
+});
+
 test('evidencia: conserva y sube el archivo sin nota', async ({ browser }) => {
   const page = await newPage(browser, 'ana', WIDTHS.desktop);
   await page.goto('/dashboard/progreso');

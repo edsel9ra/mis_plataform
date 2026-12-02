@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageSpinner, Spinner } from '@/components/ui/spinner';
 import { ChallengePathModuleSelect } from '@/components/progress/ChallengePathModuleSelect';
+import { MenteeChallengeSubmissions } from '@/components/mentor-workspace/MenteeChallengeSubmissions';
 import { ApiError } from '@/lib/api';
 import { challengeStatusKey } from '@/lib/progress';
 import { useMenteeChallenges } from '@/hooks/use-challenges';
@@ -66,7 +67,7 @@ export default function ChallengesPage() {
           <Card><p className="text-sm text-slate-500">{t('challenges.no_relationships')}</p></Card>
         ) : (
           activePersonal.map((rel) => (
-            <RelationshipChallenges key={rel.id} relationship={rel} paths={learningPaths.data} />
+            <RelationshipChallenges key={rel.id} relationship={rel} menteeId={user.id} paths={learningPaths.data} />
           ))
         )}
       </div>
@@ -76,9 +77,11 @@ export default function ChallengesPage() {
 
 function RelationshipChallenges({
   relationship,
+  menteeId,
   paths,
 }: {
   relationship: Relationship;
+  menteeId: string;
   paths: LearningPathProgress[] | undefined;
 }) {
   const t = useTranslations();
@@ -121,6 +124,8 @@ function RelationshipChallenges({
             <ChallengeCard
               key={challenge.id}
               challenge={challenge}
+              relationshipId={relationship.id}
+              menteeId={menteeId}
               paths={paths}
               locale={locale}
             />
@@ -133,10 +138,14 @@ function RelationshipChallenges({
 
 function ChallengeCard({
   challenge,
+  relationshipId,
+  menteeId,
   paths,
   locale,
 }: {
   challenge: MentorChallenge;
+  relationshipId: string;
+  menteeId: string;
   paths: LearningPathProgress[] | undefined;
   locale: string;
 }) {
@@ -168,6 +177,7 @@ function ChallengeCard({
           paths={paths}
         />
       </div>
+      <MenteeChallengeSubmissions challenge={challenge} relationshipId={relationshipId} menteeId={menteeId} />
     </Card>
     </li>
   );

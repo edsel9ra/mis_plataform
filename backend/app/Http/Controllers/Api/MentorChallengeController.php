@@ -142,6 +142,7 @@ class MentorChallengeController
         $this->access->requireEntitlement($authorized, PlanEntitlementService::CHALLENGES);
         Gate::authorize('view', $challenge);
         $challenge->load('submissions');
+        $challenge->setAttribute('can_review_submissions', $this->access->allowsEntitlement($authorized, PlanEntitlementService::CHALLENGE_FEEDBACK));
         if ($this->access->allowsEntitlement($authorized, PlanEntitlementService::ATTENTION_TRACKING)) {
             $challenge->load(['checkIns' => function ($query) use ($authorized) {
                 $sources = ['mentee_self_report'];

@@ -9,6 +9,7 @@ class StoreGeneralFeedbackRequest extends StoreFeedbackRequest
         return array_merge(parent::rules(), [
             'user_id' => ['required', 'uuid'],
             'relationship_id' => ['required', 'uuid'],
+            'challenge_submission_id' => ['prohibited'],
         ]);
     }
 }

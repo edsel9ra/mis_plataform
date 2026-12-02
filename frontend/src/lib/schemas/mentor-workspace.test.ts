@@ -4,6 +4,7 @@ import enMessages from '../../i18n/messages/en/common.json';
 import ptMessages from '../../i18n/messages/pt/common.json';
 import {
   MAX_MENTOR_FILE_SIZE_BYTES,
+  challengeSubmissionSchema,
   mentorChallengeSchema,
   mentorFeedbackSchema,
   mentorObservationSchema,
@@ -38,6 +39,30 @@ const fileOf = (size: number, type = 'application/pdf') =>
   new File(['x'.repeat(Math.min(size, 64))], 'doc.pdf', { type });
 // Node's File ignores the size we want to fake; patch it on the instance.
 const sized = (file: File, size: number) => Object.defineProperty(file, 'size', { value: size });
+
+describe('challenge submissions', () => {
+  it('accepts an untouched file input with a note, or a supported file with no note', () => {
+    const file = fileOf(64);
+    expect(challengeSubmissionSchema.parse({ note: ' Answer ', file: { length: 0 } })).toEqual({
+      note: 'Answer',
+      file: undefined,
+    });
+    expect(challengeSubmissionSchema.parse({ file: { 0: file, length: 1 } }).file).toBe(file);
+  });
+
+  it('rejects blank, unsupported, oversized and overlong submissions with translated errors', () => {
+    for (const input of [
+      { note: ' ', file: { length: 0 } },
+      { file: fileOf(64, 'text/html') },
+      { file: sized(fileOf(64), MAX_MENTOR_FILE_SIZE_BYTES + 1) },
+      { note: 'x'.repeat(20_001) },
+    ]) {
+      const result = challengeSubmissionSchema.safeParse(input);
+      expect(result.success).toBe(false);
+      expect(keyExists(result.error!.issues[0].message)).toBe(true);
+    }
+  });
+});
 
 describe('mentor workspace schemas emit mentor_workspace.validation.* keys', () => {
   it('normalizes the selected challenge file before validating it', () => {

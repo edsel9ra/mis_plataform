@@ -16,6 +16,7 @@ class FeedbackEntryResource extends JsonResource
         return [
             'id' => $this->id,
             'feedback_thread_id' => $this->feedback_thread_id,
+            'challenge_submission_id' => $this->challenge_submission_id,
             'author_id' => $this->author_id,
             'user_id' => $this->thread?->mentee_id,
             'body' => $this->body,
