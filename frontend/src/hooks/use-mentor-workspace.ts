@@ -3,6 +3,7 @@ import { api } from '@/lib/api';
 import {
   fetchAllCollection,
   MENTOR_WORKSPACE_ENDPOINTS,
+  unwrapCollection,
   unwrapData,
 } from '@/lib/mentor-workspace';
 import { queryKeys } from '@/lib/query-keys';
@@ -45,7 +46,7 @@ export function usePersonalPlans(enabled = true) {
         { signal },
       );
 
-      return Array.isArray(response) ? response : response.data ?? [];
+      return unwrapCollection(response);
     },
     enabled,
     staleTime: 5 * 60_000,

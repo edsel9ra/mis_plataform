@@ -49,12 +49,18 @@ export interface UseObjectivesOptions {
 }
 
 function invalidateProgress(queryClient: QueryClient, objectiveId?: string): void {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.progressRoot });
+  invalidateProgressPanels(queryClient);
   void queryClient.invalidateQueries({ queryKey: queryKeys.objectivesRoot });
 
   if (objectiveId) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.objective(objectiveId) });
   }
+}
+
+function invalidateProgressPanels(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.progressRoot });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.mentorProgressRoot });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.adminProgressRoot });
 }
 
 export function useProgressPanel(subjectId?: string, enabled = true) {
@@ -238,10 +244,9 @@ export function useSetChallengePathModule(challengeId: string) {
       { path_module_id: pathModuleId },
     ),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.progressRoot });
+      invalidateProgressPanels(queryClient);
       void queryClient.invalidateQueries({ queryKey: queryKeys.mentorChallenges });
       void queryClient.invalidateQueries({ queryKey: ['mentor-workspace', 'challenges'] });
-      void queryClient.invalidateQueries({ queryKey: ['mentor', 'progress'] });
     },
   });
 }
@@ -383,11 +388,6 @@ export function useSubmitObjectiveEvidence(objectiveId: string) {
 // Competency evidence links (spec 014)
 // ---------------------------------------------------------------------------
 
-function invalidateCompetencyEvidence(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.progressRoot });
-  void queryClient.invalidateQueries({ queryKey: ['mentor', 'progress'] });
-}
-
 /**
  * Completed sources offered by the link picker (RF-014.3): own completed
  * evaluations for the owner, the subject's results for an assigned mentor.
@@ -449,7 +449,7 @@ export function useSetCompetencyEvidenceLink(subjectId?: string) {
           : api.post<CompetencyEvidenceLink | { data: CompetencyEvidenceLink }>(url, payload)),
       );
     },
-    onSettled: () => invalidateCompetencyEvidence(queryClient),
+    onSettled: () => invalidateProgressPanels(queryClient),
   });
 }
 
@@ -464,7 +464,7 @@ export function useRemoveCompetencyEvidenceLink(subjectId?: string) {
           ? PROGRESS_ENDPOINTS.mentorEvidenceLink(subjectId, linkId)
           : PROGRESS_ENDPOINTS.evidenceLink(linkId),
       ),
-    onSettled: () => invalidateCompetencyEvidence(queryClient),
+    onSettled: () => invalidateProgressPanels(queryClient),
   });
 }
 

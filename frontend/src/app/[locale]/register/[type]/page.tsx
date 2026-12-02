@@ -11,6 +11,8 @@ import { clientTypeOptions, registerSchema, type RegisterFormData } from '@/lib/
 import { useAuth } from '@/components/auth/AuthProvider';
 import { api } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/errors';
+import { unwrapCollection } from '@/lib/mentor-workspace';
+import { queryKeys } from '@/lib/query-keys';
 import { requestFocusAfterNavigation } from '@/lib/navigation-focus';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -92,9 +94,11 @@ export default function RegisterFormPage() {
     },
   });
 
-  const { data: plansData, isLoading: plansLoading, error: plansError } = useQuery<Plan[] | { data: Plan[] }>({
-    queryKey: ['plans', normalizedClientType],
-    queryFn: ({ signal }) => api.get<Plan[] | { data: Plan[] }>('/plans', { client_type: normalizedClientType }, { signal }),
+  const { data: plans = emptyPlans, isLoading: plansLoading, error: plansError } = useQuery({
+    queryKey: queryKeys.plans(normalizedClientType),
+    queryFn: async ({ signal }) => unwrapCollection(
+      await api.get<Plan[] | { data: Plan[] }>('/plans', { client_type: normalizedClientType }, { signal }),
+    ),
     enabled: isClientType(clientType),
   });
 
@@ -103,7 +107,6 @@ export default function RegisterFormPage() {
   const emailType = detectEmailType(emailValue ?? '');
   const selectedDetails = clientTypeDetails[normalizedClientType];
   const SelectedIcon = selectedDetails.icon;
-  const plans: Plan[] = Array.isArray(plansData) ? plansData as Plan[] : plansData?.data ?? emptyPlans;
 
   useEffect(() => {
     if (!selectedPlanId && plans.length > 0) {

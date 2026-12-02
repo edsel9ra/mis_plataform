@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoMentorshipSeeder;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 
 uses()->group('security');
@@ -60,4 +63,29 @@ it('does not seed demo users in production', function () {
     expect(User::where('email', 'admin@mis.com')->exists())->toBeTrue()
         ->and(User::where('email', 'ana.demo@mis.com')->exists())->toBeFalse()
         ->and(User::where('email', 'mentor.bienestar@mis.com')->exists())->toBeFalse();
+});
+
+it('links the demo company admin on initial seed and repairs an existing missing link', function () {
+    $this->seed(RolePermissionSeeder::class);
+    $this->seed(DemoMentorshipSeeder::class);
+
+    $user = User::where('email', 'felipe.demo@mis.com')->firstOrFail();
+    $company = Company::where('admin_id', $user->id)->sole();
+
+    expect($user->company_id)->toBe($company->id)
+        ->and($user->role)->toBe('company_admin')
+        ->and($user->hasRole('company_admin'))->toBeTrue();
+
+    $user->update(['company_id' => null, 'role' => 'mentee']);
+    $user->syncApplicationRole('mentee');
+    $this->seed(DemoMentorshipSeeder::class);
+
+    $user->refresh();
+    expect($user->company_id)->toBe($company->id)
+        ->and($user->role)->toBe('company_admin')
+        ->and($user->hasRole('company_admin'))->toBeTrue();
+
+    $this->actingAs($user, 'sanctum')
+        ->getJson("/api/v1/companies/{$company->id}/employees")
+        ->assertOk();
 });
